@@ -6,7 +6,7 @@ export const pl = (id: string, role: Role, fvm = 10, name = id, team = 'X'): Pla
 export const team = (id: string, over: Partial<Team> = {}): Team =>
   ({ id, name: id, isMe: false, leftover: 0, roster: [], releasesKnown: false, manualBudget: null, ...over });
 
-export const state = (over: Partial<State> & { config?: Partial<LeagueConfig> } = {}): State => ({
+export const state = (over: Partial<Omit<State, 'config'>> & { config?: Partial<LeagueConfig> } = {}): State => ({
   players: [], teams: [], tags: {}, log: [], ...over,
   config: { ...DEFAULT_CONFIG, ...(over.config ?? {}) },
 });
