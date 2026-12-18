@@ -6,7 +6,7 @@ export function isAvailable(playerId: string, s: State): boolean {
   return !s.teams.some(t => t.roster.some(o => o.playerId === playerId && !o.released));
 }
 
-interface Market { surplus: number; demand: Record<Role, number>; totalDemand: number; fvmSum: Record<Role, number>; }
+interface Market { surplus: number; demand: Record<Role, number>; weight: Record<Role, number>; totalWeight: number; fvmSum: Record<Role, number>; }
 const cache = new WeakMap<State, Market>();
 
 /** Denaro in gioco e, per ruolo, domanda (slot vuoti) e somma FVM dei disponibili più forti che la coprono. */
@@ -16,19 +16,24 @@ function market(s: State): Market {
   const surplus = s.teams.reduce((a, t) => a + Math.max(0, budget(t, s) - totalEmpty(t, s) * s.config.minBid), 0);
   const demand = { P: 0, D: 0, C: 0, A: 0 } as Record<Role, number>;
   const fvmSum = { P: 0, D: 0, C: 0, A: 0 } as Record<Role, number>;
+  const weight = { P: 0, D: 0, C: 0, A: 0 } as Record<Role, number>;
   for (const r of ROLES) {
     demand[r] = s.teams.reduce((a, t) => a + emptySlots(t, r, s), 0);
+    // Livello di prezzo del ruolo: FVM medio dei giocatori che una lega piena terrebbe in rosa.
+    const k = Math.max(1, s.teams.length * s.config.roster[r]);
+    const top = s.players.filter(p => p.role === r).map(p => p.fvm).sort((a, b) => b - a).slice(0, k);
+    weight[r] = demand[r] * (top.length ? top.reduce((a, f) => a + f, 0) / top.length : 0);
     fvmSum[r] = s.players.filter(p => p.role === r && isAvailable(p.id, s))
       .map(p => p.fvm).sort((a, b) => b - a).slice(0, demand[r]).reduce((a, f) => a + f, 0);
   }
-  const m = { surplus, demand, totalDemand: ROLES.reduce((a, r) => a + demand[r], 0), fvmSum };
+  const m = { surplus, demand, weight, totalWeight: ROLES.reduce((a, r) => a + weight[r], 0), fvmSum };
   cache.set(s, m);
   return m;
 }
 
 /**
  * Quota del denaro in gioco: il surplus della lega si divide tra i ruoli in proporzione agli
- * slot da riempire, e dentro il ruolo in proporzione all'FVM dei disponibili che servono.
+ * slot da riempire pesati per il livello di prezzo del ruolo (i portieri costano meno), e dentro il ruolo in proporzione all'FVM dei disponibili che servono.
  * Pochi giocatori buoni per tanta domanda ⇒ ognuno vale di più (scarsità).
  */
 export function marketValue(playerId: string, s: State): number {
@@ -36,8 +41,8 @@ export function marketValue(playerId: string, s: State): number {
   const min = s.config.minBid;
   if (!p || !isAvailable(playerId, s)) return min;
   const m = market(s);
-  if (m.demand[p.role] === 0 || m.fvmSum[p.role] === 0 || m.totalDemand === 0) return min;
-  const roleMoney = m.surplus * m.demand[p.role] / m.totalDemand;
+  if (m.demand[p.role] === 0 || m.fvmSum[p.role] === 0 || m.totalWeight === 0) return min;
+  const roleMoney = m.surplus * m.weight[p.role] / m.totalWeight;
   return min + Math.round(roleMoney * p.fvm / m.fvmSum[p.role]);
 }
 

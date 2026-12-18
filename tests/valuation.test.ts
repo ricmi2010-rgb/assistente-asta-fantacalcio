@@ -55,3 +55,11 @@ describe('myValue', () => {
     expect(myValue('d1', s)).toBe(7);
   });
 });
+
+describe('livello di prezzo del ruolo', () => {
+  it('a top goalkeeper is worth less than a top striker when the role is cheaper', () => {
+    const ps = [pl('p1', 'P', 160), pl('p2', 'P', 120), pl('p3', 'P', 100), pl('a1', 'A', 445), pl('a2', 'A', 400), pl('a3', 'A', 300)];
+    const s = state({ players: ps, teams: [team('me', { isMe: true, leftover: 100 }), team('luca', { leftover: 100 })], config: { roster: { P: 1, D: 0, C: 0, A: 1 } } });
+    expect(marketValue('a1', s)).toBeGreaterThan(marketValue('p1', s));
+  });
+});
