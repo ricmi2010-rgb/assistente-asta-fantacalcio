@@ -45,7 +45,7 @@ export function ListoneView({ s, dispatch }: { s: State; dispatch: Dispatch }) {
           <label class="check"><input type="checkbox" checked={onlyFree} onChange={e => setOnlyFree((e.target as HTMLInputElement).checked)} /> Solo liberi</label>
           <span class="hint">{rows.length} giocatori</span>
         </div>
-        <table class="listone">
+        <div class="tablewrap"><table class="listone">
           <thead><tr><th>R</th><th>Nome</th><th>Squadra</th><th>FVM</th><th>Valore</th><th>Etichetta</th><th>Mio max</th></tr></thead>
           <tbody>
             {rows.slice(0, 200).map(p => {
@@ -64,7 +64,7 @@ export function ListoneView({ s, dispatch }: { s: State; dispatch: Dispatch }) {
               );
             })}
           </tbody>
-        </table>
+        </table></div>
         {rows.length > 200 && <p class="hint">Mostro i primi 200: usa i filtri.</p>}
       </>}
     </section>

@@ -28,7 +28,7 @@ export const RoleBadge = ({ p }: { p: Player }) => <span class={`role role-${p.r
 
 /** Ricerca con lista di risultati navigabile da tastiera. */
 export function PlayerPicker({ s, onPick, label = 'Cerca giocatore', autoFocus = false, inputRef }: {
-  s: State; onPick: (p: Player) => void; label?: string; autoFocus?: boolean; inputRef?: preact.RefObject<HTMLInputElement>;
+  s: State; onPick: (p: Player) => void; label?: string; autoFocus?: boolean; inputRef?: preact.RefObject<HTMLInputElement | null>;
 }) {
   const [q, setQ] = useState('');
   const [sel, setSel] = useState(0);

@@ -6,7 +6,7 @@ import { BudgetLabel, num, type Dispatch } from './common';
 export function LegaView({ s, dispatch }: { s: State; dispatch: Dispatch }) {
   return (
     <section>
-      <table class="lega">
+      <div class="tablewrap"><table class="lega">
         <thead><tr><th>Squadra</th><th>Budget</th>{ROLES.map(r => <th key={r}>{r} liberi</th>)}<th>Spesa max</th><th>Budget da Fantalab</th></tr></thead>
         <tbody>
           {s.teams.map(t => (
@@ -23,7 +23,7 @@ export function LegaView({ s, dispatch }: { s: State; dispatch: Dispatch }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
       <p class="hint">"⚠" = svincoli non ancora noti: il budget mostrato è il minimo sicuro. Se Fantalab mostra i crediti di qualcuno, scrivili in "Budget da Fantalab": diventano certi.</p>
     </section>
   );

@@ -45,7 +45,7 @@ export function SvincoliView({ s, dispatch }: { s: State; dispatch: Dispatch }) 
       {s.config.mode === 'riparazione' && <p class="hint">Budget = {t.leftover} avanzati + {s.config.repairBonus} bonus + metà del prezzo dei giocatori spuntati come svincolati.</p>}
 
       <h3>Rosa</h3>
-      <table>
+      <div class="tablewrap"><table>
         <thead><tr><th>R</th><th>Giocatore</th><th>Pagato</th><th>Rientro</th><th>Svincola</th><th></th></tr></thead>
         <tbody>
           {ROLES.flatMap(r => t.roster.filter(o => playerById(s, o.playerId)?.role === r)).map(o => {
@@ -60,7 +60,7 @@ export function SvincoliView({ s, dispatch }: { s: State; dispatch: Dispatch }) 
             );
           })}
         </tbody>
-      </table>
+      </table></div>
       {t.roster.some(o => !playerById(s, o.playerId)) && <p class="warn">Alcuni giocatori della rosa non sono nel listone attuale.</p>}
 
       <h3>Aggiungi giocatore</h3>

@@ -60,7 +60,7 @@ export function SetupView({ s, dispatch, notify }: { s: State; dispatch: Dispatc
       </div>
 
       <h2>Partecipanti ({s.teams.length})</h2>
-      <table>
+      <div class="tablewrap"><table class="teamsTable">
         <thead><tr><th>Squadra</th><th>{c.mode === 'riparazione' ? 'Crediti avanzati' : ''}</th><th></th></tr></thead>
         <tbody>
           {s.teams.map(t => (
@@ -75,7 +75,7 @@ export function SetupView({ s, dispatch, notify }: { s: State; dispatch: Dispatc
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
       <form class="row" onSubmit={add}>
         <input aria-label="Nome squadra" placeholder="Nome squadra" value={name} onInput={e => setName((e.target as HTMLInputElement).value)} />
         {c.mode === 'riparazione' && <input aria-label="Crediti avanzati" type="number" placeholder="Crediti avanzati" value={lo} onInput={e => setLo((e.target as HTMLInputElement).value)} />}
