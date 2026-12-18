@@ -20,3 +20,16 @@ describe('parseRosterText', () => {
     expect(r.unmatched).toEqual(['Pippo;3', 'Bastoni']);
   });
 });
+
+describe('parseRosterText homonyms', () => {
+  const s2 = state({ players: [pl('a', 'A', 300, 'Martinez L.', 'Inter'), pl('p', 'P', 40, 'Martinez J.', 'Inter'), pl('x', 'C', 30, 'Pellegrini', 'Roma'), pl('y', 'D', 20, 'Pellegrini', 'Lazio')], teams: [] });
+  it('ambiguous names are not guessed', () => {
+    const r = parseRosterText('Martinez;30\nPellegrini;12', s2);
+    expect(r.matched).toEqual([]);
+    expect(r.unmatched).toEqual(['Martinez;30 (ambiguo: Martinez L. Inter A, Martinez J. Inter P)', 'Pellegrini;12 (ambiguo: Pellegrini Roma C, Pellegrini Lazio D)']);
+  });
+  it('a team hint in parentheses disambiguates', () => {
+    const r = parseRosterText('Pellegrini (Lazio);12', s2);
+    expect(r.matched).toEqual([{ playerId: 'y', price: 12, line: 'Pellegrini (Lazio);12' }]);
+  });
+});

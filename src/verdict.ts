@@ -39,14 +39,15 @@ export function verdict(playerId: string, s: State): Verdict {
   if (upTo < s.config.minBid) return out('LASCIA', 0, `Budget insufficiente: devi tenere crediti per gli altri slot`, rivals, uncertain);
 
   const strong = rivals.filter(r => r.cap >= upTo).sort((a, b) => b.cap - a.cap)[0];
-  if (tag === 'neutro' && strong) {
-    return out('FAI_SALIRE', Math.floor(upTo * s.config.pushFactor),
+  const push = Math.floor(upTo * s.config.pushFactor);
+  if (tag === 'neutro' && strong && push >= s.config.minBid) {
+    return out('FAI_SALIRE', push,
       `${strong.name} ne ha bisogno e può spendere ${strong.cap}: fallo pagare`, rivals, uncertain);
   }
 
   const parts = [`Vale ${value} per te, puoi spendere fino a ${myCap}.`];
   const maxCap = Math.max(0, ...rivals.map(r => r.cap));
-  if (!uncertain && maxCap < upTo) parts.push(`Nessuno può superare ${maxCap}: basta ${maxCap + 1}.`);
+  if (!uncertain && maxCap < upTo) parts.push(`Nessuno può superare ${maxCap}: basta ${Math.max(s.config.minBid, maxCap + 1)}.`);
   const unsure = rivals.find(r => !r.certain && r.capMax >= upTo) ?? rivals.find(r => !r.certain);
   if (unsure) parts.push(`⚠ ${unsure.name} potrebbe avere fino a ${unsure.capMax}.`);
   return out('VAI', upTo, parts.join(' '), rivals, uncertain);

@@ -101,3 +101,25 @@ describe('store', () => {
     expect(h.present.log).toHaveLength(0);
   });
 });
+
+describe('review fixes', () => {
+  it('resolveAnomaly is folded into the assignment: one undo restores everything', () => {
+    const h0 = setup();
+    const luca = id(h0, 'Luca');
+    let h = apply(h0, { type: 'assign', playerId: 'd3', teamId: luca, price: 60 });
+    h = apply(h, { type: 'resolveAnomaly', teamId: luca, playerIds: ['d1'], manual: null });
+    expect(h.present.teams[1].roster.find(o => o.playerId === 'd1')!.released).toBe(true);
+    h = apply(h, { type: 'resolveAnomaly', teamId: luca, playerIds: [], manual: 33 });
+    expect(budget(h.present.teams[1], h.present)).toBe(33);
+    h = apply(h, { type: 'undo' });
+    expect(h.present).toEqual(h0.present);
+  });
+
+  it('save failure does not throw and reports false', () => {
+    const orig = Storage.prototype.setItem;
+    Storage.prototype.setItem = () => { throw new Error('QuotaExceeded'); };
+    try { expect(save(emptyHistory().present)).toBe(false); }
+    finally { Storage.prototype.setItem = orig; }
+    expect(save(emptyHistory().present)).toBe(true);
+  });
+});

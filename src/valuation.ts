@@ -6,6 +6,10 @@ export function isAvailable(playerId: string, s: State): boolean {
   return !s.teams.some(t => t.roster.some(o => o.playerId === playerId && !o.released));
 }
 
+export function ownerOf(playerId: string, s: State) {
+  return s.teams.find(t => t.roster.some(o => o.playerId === playerId && !o.released));
+}
+
 interface Market { surplus: number; demand: Record<Role, number>; weight: Record<Role, number>; totalWeight: number; fvmSum: Record<Role, number>; }
 const cache = new WeakMap<State, Market>();
 

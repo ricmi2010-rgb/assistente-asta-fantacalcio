@@ -3,7 +3,7 @@ import type { Player, State } from '../types';
 import { budget, maxBid, playerById, isCertain, capFor, totalEmpty } from '../rules';
 import { verdict } from '../verdict';
 import { detectAnomaly, type Anomaly } from '../store';
-import { isAvailable } from '../valuation';
+import { isAvailable, ownerOf } from '../valuation';
 import { num, PlayerPicker, RoleBadge, Slots, type Dispatch } from './common';
 
 const LABEL = { VAI: 'VAI', FAI_SALIRE: 'FAI SALIRE', LASCIA: 'LASCIA' } as const;
@@ -37,6 +37,7 @@ export function AstaView({ s, dispatch, canUndo }: { s: State; dispatch: Dispatc
   const p = playerId ? playerById(s, playerId) : undefined;
   const v = p ? verdict(p.id, s) : null;
   const free = p ? isAvailable(p.id, s) : false;
+  const holder = p && !free ? ownerOf(p.id, s) : undefined;
 
   function undo() { dispatch({ type: 'undo' }); setAnomaly(null); }
 
@@ -53,8 +54,7 @@ export function AstaView({ s, dispatch, canUndo }: { s: State; dispatch: Dispatc
 
   const confirmAnomaly = () => {
     if (!anomaly) return;
-    if (checked.length) dispatch({ type: 'markRelease', teamId: anomaly.teamId, playerIds: checked });
-    if (manual !== '') dispatch({ type: 'setManualBudget', teamId: anomaly.teamId, value: num(manual) });
+    if (checked.length || manual !== '') dispatch({ type: 'resolveAnomaly', teamId: anomaly.teamId, playerIds: checked, manual: manual === '' ? null : num(manual) });
     setAnomaly(null); setPlayerId(null); setPrice(''); focusSearch();
   };
   const rejectAnomaly = () => { undo(); setTimeout(() => priceRef.current?.focus()); };
@@ -75,7 +75,13 @@ export function AstaView({ s, dispatch, canUndo }: { s: State; dispatch: Dispatc
       {p && v && (
         <div class={`verdict v-${v.kind}`} data-testid="verdict">
           <div class="who"><RoleBadge p={p} /> <strong>{p.name}</strong> <small>{p.team} · FVM {p.fvm} · valore {v.value}</small></div>
-          {!free && <div class="warn">Già assegnato.</div>}
+          {!free && !holder && <div class="warn">Già assegnato.</div>}
+          {holder && (
+            <div class="holder">
+              <span class="warn">In rosa di {holder.name}{holder.isMe ? ' (tua)' : ''}. L'ha svincolato?</span>
+              <button onClick={() => { dispatch({ type: 'markRelease', teamId: holder.id, playerIds: [p.id] }); setTimeout(() => priceRef.current?.focus()); }}>Sì, svincolato</button>
+            </div>
+          )}
           <div class="big">{LABEL[v.kind]}{v.kind !== 'LASCIA' && <> fino a <span class="num">{v.upTo}</span></>}</div>
           <div class="reason">{v.reason}</div>
           {v.rivals.length > 0 && (
@@ -96,7 +102,7 @@ export function AstaView({ s, dispatch, canUndo }: { s: State; dispatch: Dispatc
         <div class="assign">
           <label>Prezzo finale<input ref={priceRef} type="number" class="small" value={price} min={s.config.minBid}
             onInput={e => setPrice((e.target as HTMLInputElement).value)}
-            onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); (document.querySelector('.teams button') as HTMLButtonElement)?.focus(); } }} /></label>
+            onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); ((document.querySelector('.teams button.primary') ?? document.querySelector('.teams button')) as HTMLButtonElement | null)?.focus(); } }} /></label>
           <div class="teams">
             {s.teams.map(t => (
               <button key={t.id} class={t.isMe ? 'primary' : ''} disabled={price === ''} aria-label={`Assegna a ${t.name}`} onClick={() => assign(t.id)}>

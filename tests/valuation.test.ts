@@ -63,3 +63,13 @@ describe('livello di prezzo del ruolo', () => {
     expect(marketValue('a1', s)).toBeGreaterThan(marketValue('p1', s));
   });
 });
+
+import { ownerOf } from '../src/valuation';
+describe('ownerOf', () => {
+  it('returns the rival holding an unreleased player', () => {
+    const t = team('luca', { roster: [{ playerId: 'd1', price: 5, released: false }, { playerId: 'd2', price: 5, released: true }] });
+    const s = state({ players: base(), teams: [t] });
+    expect(ownerOf('d1', s)?.id).toBe('luca');
+    expect(ownerOf('d2', s)).toBeUndefined();
+  });
+});

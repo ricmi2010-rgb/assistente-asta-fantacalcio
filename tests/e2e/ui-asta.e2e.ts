@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { chromium, build, prepare } from './helpers';
+import { chromium, build, prepare, URL } from './helpers';
 import type { Browser, Page } from 'playwright';
 
 let browser: Browser;
@@ -52,8 +52,8 @@ describe('asta dal vivo', () => {
     expect(await lucaBudget(page)).toContain('≥ 15');
 
     await page.getByRole('button', { name: 'Annulla ultimo' }).click();
-    await page.keyboard.press('Control+z');
     expect(await lucaBudget(page)).toContain('≥ 55');
+    expect(await page.locator('.log').count()).toBe(0);
     expect(errors).toEqual([]);
   });
 
@@ -80,5 +80,59 @@ describe('asta dal vivo', () => {
       const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(over, tab).toBeLessThanOrEqual(0);
     }
+  });
+});
+
+describe('review fixes (UI)', () => {
+  it('giocatore svincolato da un rivale durante l\'asta: si segna e si assegna dalla schermata Asta', async () => {
+    const page = await browser.newPage();
+    await setupAsta(page);
+    const search = page.getByLabel('Giocatore chiamato');
+    await search.fill('dimar'); await search.press('Enter');
+    await page.getByText('In rosa di Luca').waitFor();
+    await page.getByRole('button', { name: 'Sì, svincolato' }).click();
+    await page.getByLabel('Prezzo finale').fill('5');
+    await page.getByRole('button', { name: 'Assegna a Io' }).click();
+    expect(await page.locator('.log').textContent()).toContain('Dimarco');
+    expect(await lucaBudget(page)).toContain('≥ 75');
+  });
+
+  it('Invio due volte nel prezzo assegna a me, non alla prima squadra', async () => {
+    const page = await browser.newPage();
+    await prepare(page);
+    await page.getByRole('button', { name: 'Impostazioni' }).click();
+    // metto Luca prima di Io: elimino Io e lo riaggiungo
+    page.once('dialog', d => d.accept());
+    await page.getByRole('row', { name: /Io/ }).getByRole('button', { name: 'Elimina' }).click();
+    await page.getByLabel('Nome squadra', { exact: true }).fill('Io');
+    await page.getByLabel('Sono io', { exact: true }).check();
+    await page.getByRole('button', { name: 'Aggiungi squadra' }).click();
+    await page.getByRole('button', { name: 'Asta' }).click();
+    const search = page.getByLabel('Giocatore chiamato');
+    await search.fill('lautaro'); await search.press('Enter');
+    await page.getByLabel('Prezzo finale').fill('3');
+    await page.getByLabel('Prezzo finale').press('Enter');
+    await page.keyboard.press('Enter');
+    expect(await page.locator('.log').textContent()).toContain('→ Io');
+  });
+
+  it('due schede aperte: la seconda vede le modifiche della prima e non le sovrascrive', async () => {
+    const ctx = await browser.newContext();
+    const a = await ctx.newPage();
+    await setupAsta(a);
+    const b = await ctx.newPage();
+    await b.goto(URL);
+    const sa = a.getByLabel('Giocatore chiamato');
+    await sa.fill('lautaro'); await sa.press('Enter');
+    await a.getByLabel('Prezzo finale').fill('3');
+    await a.getByRole('button', { name: 'Assegna a Io' }).click();
+    await b.getByRole('button', { name: 'Asta' }).click();
+    await b.locator('.log').getByText('Lautaro').waitFor({ timeout: 3000 });
+    await b.getByRole('button', { name: 'Listone' }).click();
+    await b.getByLabel('Etichetta Retegui').selectOption('evita');
+    await a.waitForTimeout(300);
+    await a.reload();
+    expect(await a.locator('.log').textContent()).toContain('Lautaro');
+    await ctx.close();
   });
 });

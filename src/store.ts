@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { DEFAULT_CONFIG, type LeagueConfig, type Player, type PlayerTag, type Role, type State, type Team } from './types';
 import { budget, emptySlots, playerById } from './rules';
 
@@ -15,6 +15,8 @@ export type Action =
   | { type: 'setManualBudget'; teamId: string; value: number | null }
   | { type: 'assign'; playerId: string; teamId: string; price: number }
   | { type: 'markRelease'; teamId: string; playerIds: string[] }
+  /** Risposta a "Ha svincolato?": si fonde con l'assegnazione appena fatta (un solo Annulla). */
+  | { type: 'resolveAnomaly'; teamId: string; playerIds: string[]; manual: number | null }
   | { type: 'setTag'; playerId: string; tag: PlayerTag }
   | { type: 'replaceState'; state: State }
   | { type: 'undo' };
@@ -68,6 +70,11 @@ export function reduce(s: State, a: Action): State {
       const seq = s.log.reduce((m, p) => Math.max(m, p.seq), 0) + 1;
       return { ...s, log: [...s.log, { seq, playerId: a.playerId, teamId: a.teamId, price: a.price }] };
     }
+    case 'resolveAnomaly': {
+      let n = a.playerIds.length ? reduce(s, { type: 'markRelease', teamId: a.teamId, playerIds: a.playerIds }) : s;
+      if (a.manual !== null) n = reduce(n, { type: 'setManualBudget', teamId: a.teamId, value: a.manual });
+      return n;
+    }
     case 'setTag':
       return { ...s, tags: { ...s.tags, [a.playerId]: a.tag } };
     case 'replaceState':
@@ -82,6 +89,7 @@ export function apply(h: History, a: Action): History {
     if (!h.past.length) return h;
     return { present: h.past[h.past.length - 1], past: h.past.slice(0, -1) };
   }
+  if (a.type === 'resolveAnomaly') return { present: reduce(h.present, a), past: h.past };
   return { present: reduce(h.present, a), past: [...h.past, h.present].slice(-MAX_UNDO) };
 }
 
@@ -110,8 +118,9 @@ export function load(): State {
   } catch { return emptyState(); }
 }
 
-export function save(s: State): void {
-  localStorage.setItem(KEY, JSON.stringify(s));
+/** false se il browser rifiuta il salvataggio (memoria piena, modalità privata…). */
+export function save(s: State): boolean {
+  try { localStorage.setItem(KEY, JSON.stringify(s)); return true; } catch { return false; }
 }
 
 export const exportJson = (s: State) => JSON.stringify(s, null, 1);
@@ -123,12 +132,19 @@ export function importJson(text: string): State {
   return s;
 }
 
-export function useStore(): [State, (a: Action) => void, boolean] {
+export function useStore(): [State, (a: Action) => void, boolean, boolean] {
   const [h, setH] = useState<History>(() => ({ present: load(), past: [] }));
+  const [saveFailed, setSaveFailed] = useState(false);
+  // Un'altra scheda ha salvato: adotto il suo stato invece di sovrascriverlo al prossimo clic.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => { if (e.key === KEY) setH({ present: load(), past: [] }); };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
   const dispatch = (a: Action) => setH(prev => {
     const next = apply(prev, a);
-    if (next.present !== prev.present) save(next.present);
+    if (next.present !== prev.present) setSaveFailed(!save(next.present));
     return next;
   });
-  return [h.present, dispatch, h.past.length > 0];
+  return [h.present, dispatch, h.past.length > 0, saveFailed];
 }

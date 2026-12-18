@@ -11,7 +11,7 @@ const TABS = ['Asta', 'Svincoli', 'Lega', 'Listone', 'Impostazioni'] as const;
 type TabName = typeof TABS[number];
 
 export function App() {
-  const [s, dispatch, canUndo] = useStore();
+  const [s, dispatch, canUndo, saveFailed] = useStore();
   const [tab, setTab] = useState<TabName>(s.players.length && s.teams.length ? 'Asta' : 'Impostazioni');
   const [toast, setToast] = useState('');
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(''), 3000); return () => clearTimeout(id); }, [toast]);
@@ -21,6 +21,7 @@ export function App() {
       <nav>
         {TABS.map(t => <button key={t} class={t === tab ? 'active' : ''} aria-current={t === tab} onClick={() => setTab(t)}>{t}</button>)}
       </nav>
+      {saveFailed && <div class="savefail" role="alert">⚠ Salvataggio non riuscito in questo browser: vai in Impostazioni ed esporta subito un backup.</div>}
       <main>
         {tab === 'Asta' && <AstaView s={s} dispatch={dispatch} canUndo={canUndo} />}
         {tab === 'Svincoli' && <SvincoliView s={s} dispatch={dispatch} />}

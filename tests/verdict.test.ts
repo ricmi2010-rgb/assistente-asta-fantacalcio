@@ -71,3 +71,12 @@ describe('verdict', () => {
     expect(verdict('d1', world([rich], { d1: { tag: 'obiettivo', myMax: null } })).kind).toBe('VAI');
   });
 });
+
+describe('verdict fixes', () => {
+  it('never says FAI SALIRE fino a 0: with only minBid to spend it is VAI fino a 1', () => {
+    const rich = team('luca', { manualBudget: { value: 500, atSeq: 0 } });
+    const v = verdict('d1', world([rich], {}, { manualBudget: { value: 5, atSeq: 0 } }));
+    expect(v.kind).toBe('VAI');
+    expect(v.upTo).toBe(1);
+  });
+});

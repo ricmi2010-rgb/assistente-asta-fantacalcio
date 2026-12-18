@@ -65,3 +65,5 @@ details { margin: 14px 0; } summary { cursor: pointer; color: var(--muted); }
 .teamsTable td:first-child input { width: 100%; max-width: 220px; }
 .teamsTable td input[type=number] { width: 90px; }
 @media (max-width: 600px) { .row > input, .row > form > input { flex: 1 1 140px; min-width: 0; } }
+.savefail { background: var(--danger); color: #fff; padding: 10px 14px; border-radius: 8px; margin: 10px 0; font-weight: 700; }
+.holder { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 6px 0; }
