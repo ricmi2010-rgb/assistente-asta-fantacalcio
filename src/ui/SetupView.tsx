@@ -17,11 +17,14 @@ export function SetupView({ s, dispatch, notify }: { s: State; dispatch: Dispatc
     setName(''); setLo(''); setMe(false);
   };
 
-  const download = () => {
+  const download = async () => {
+    const filename = `asta-backup-${new Date().toISOString().slice(0, 16).replace(':', '')}.json`;
+    const dl = await (window as any).claude?.use?.('downloads');
+    if (dl) { try { await dl.save({ filename, data: exportJson(s) }); } catch { notify('Download annullato'); } return; }
     const blob = new Blob([exportJson(s)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `asta-backup-${new Date().toISOString().slice(0, 16).replace(':', '')}.json`;
+    a.download = filename;
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -71,7 +74,7 @@ export function SetupView({ s, dispatch, notify }: { s: State; dispatch: Dispatc
               </td>
               <td>{c.mode === 'riparazione' && <input type="number" value={t.leftover} aria-label={`Crediti avanzati ${t.name}`}
                 onChange={e => dispatch({ type: 'updateTeam', teamId: t.id, patch: { leftover: num((e.target as HTMLInputElement).value) } })} />}</td>
-              <td><button class="danger" onClick={() => confirm(`Eliminare ${t.name} e i suoi acquisti?`) && dispatch({ type: 'removeTeam', teamId: t.id })}>Elimina</button></td>
+              <td><button class="danger" onClick={() => dispatch({ type: 'removeTeam', teamId: t.id })}>Elimina</button></td>
             </tr>
           ))}
         </tbody>

@@ -15,7 +15,6 @@ export function ListoneView({ s, dispatch }: { s: State; dispatch: Dispatch }) {
     if (!f) return;
     try {
       const r = parseListone(await readFile(f));
-      if (s.players.length && !confirm('Sostituire il listone attuale? Rose e acquisti restano, ma i giocatori assenti dal nuovo file spariranno dai conteggi.')) return;
       dispatch({ type: 'importPlayers', players: r.players });
       setMsg(`${r.players.length} giocatori caricati` + (r.skipped ? `, ${r.skipped} righe ignorate` : '') +
         (r.usedQuotazioneAsFvm ? '. FVM non trovato: uso la quotazione come valore.' : '.'));

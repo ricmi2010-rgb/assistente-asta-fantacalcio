@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { startCloud } from './cloud';
 import { DEFAULT_CONFIG, type LeagueConfig, type Player, type PlayerTag, type Role, type State, type Team } from './types';
 import { budget, emptySlots, playerById } from './rules';
 
@@ -137,6 +138,12 @@ export function importJson(text: string): State {
 export function useStore(): [State, (a: Action) => void, boolean, boolean] {
   const [h, setH] = useState<History>(() => ({ present: load(), past: [] }));
   const [saveFailed, setSaveFailed] = useState(false);
+  const cur = useRef(h.present);
+  cur.current = h.present;
+  const cloud = useRef<{ push(s: State): void } | null>(null);
+  useEffect(() => {
+    startCloud(() => cur.current, s => { save(s); setH({ present: s, past: [] }); }).then(c => { cloud.current = c; }, () => {});
+  }, []);
   // Un'altra scheda ha salvato: adotto il suo stato invece di sovrascriverlo al prossimo clic.
   useEffect(() => {
     const onStorage = (e: StorageEvent) => { if (e.key === KEY) setH({ present: load(), past: [] }); };
@@ -145,7 +152,7 @@ export function useStore(): [State, (a: Action) => void, boolean, boolean] {
   }, []);
   const dispatch = (a: Action) => setH(prev => {
     const next = apply(prev, a);
-    if (next.present !== prev.present) setSaveFailed(!save(next.present));
+    if (next.present !== prev.present) { setSaveFailed(!save(next.present)); cloud.current?.push(next.present); }
     return next;
   });
   return [h.present, dispatch, h.past.length > 0, saveFailed];
