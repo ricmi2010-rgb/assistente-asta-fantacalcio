@@ -37,6 +37,7 @@ export function AstaView({ s, dispatch, canUndo }: { s: State; dispatch: Dispatc
   const p = playerId ? playerById(s, playerId) : undefined;
   const v = p ? verdict(p.id, s) : null;
   const free = p ? isAvailable(p.id, s) : false;
+  const priceOk = /^\d+$/.test(price) && Number(price) >= s.config.minBid;
   const holder = p && !free ? ownerOf(p.id, s) : undefined;
 
   function undo() { dispatch({ type: 'undo' }); setAnomaly(null); }
@@ -45,16 +46,16 @@ export function AstaView({ s, dispatch, canUndo }: { s: State; dispatch: Dispatc
 
   const assign = (teamId: string) => {
     if (!p) return;
-    const a = { type: 'assign' as const, playerId: p.id, teamId, price: Math.max(s.config.minBid, num(price)) };
+    const a = { type: 'assign' as const, playerId: p.id, teamId, price: Number(price) };
     const an = detectAnomaly(s, a);
     dispatch(a);
     if (an) { setAnomaly({ ...an, playerId: p.id, price: a.price }); setChecked([]); setManual(''); return; }
     setPlayerId(null); setPrice(''); focusSearch();
   };
 
-  const confirmAnomaly = () => {
+  const confirmAnomaly = (unknown = false) => {
     if (!anomaly) return;
-    if (checked.length || manual !== '') dispatch({ type: 'resolveAnomaly', teamId: anomaly.teamId, playerIds: checked, manual: manual === '' ? null : num(manual) });
+    dispatch({ type: 'resolveAnomaly', teamId: anomaly.teamId, playerIds: unknown ? [] : checked, manual: unknown || manual === '' ? null : num(manual) });
     setAnomaly(null); setPlayerId(null); setPrice(''); focusSearch();
   };
   const rejectAnomaly = () => { undo(); setTimeout(() => priceRef.current?.focus()); };
@@ -103,9 +104,10 @@ export function AstaView({ s, dispatch, canUndo }: { s: State; dispatch: Dispatc
           <label>Prezzo finale<input ref={priceRef} type="number" class="small" value={price} min={s.config.minBid}
             onInput={e => setPrice((e.target as HTMLInputElement).value)}
             onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); ((document.querySelector('.teams button.primary') ?? document.querySelector('.teams button')) as HTMLButtonElement | null)?.focus(); } }} /></label>
+          {price !== '' && !priceOk && <span class="warn">Prezzo intero, almeno {s.config.minBid}</span>}
           <div class="teams">
             {s.teams.map(t => (
-              <button key={t.id} class={t.isMe ? 'primary' : ''} disabled={price === ''} aria-label={`Assegna a ${t.name}`} onClick={() => assign(t.id)}>
+              <button key={t.id} class={t.isMe ? 'primary' : ''} disabled={!priceOk} aria-label={`Assegna a ${t.name}`} onClick={() => assign(t.id)}>
                 {t.name}<small>{maxBid(t, p.role, s)}{isCertain(t) ? '' : '+'}</small>
               </button>
             ))}
@@ -128,8 +130,8 @@ export function AstaView({ s, dispatch, canUndo }: { s: State; dispatch: Dispatc
           </div>
           <label>Oppure budget attuale letto su Fantalab<input type="number" class="small" value={manual} onInput={e => setManual((e.target as HTMLInputElement).value)} /></label>
           <div class="row">
-            <button class="primary" onClick={confirmAnomaly}>Conferma</button>
-            <button onClick={() => { setAnomaly(null); setPlayerId(null); focusSearch(); }}>Non lo so ancora</button>
+            <button class="primary" onClick={() => confirmAnomaly()}>Conferma</button>
+            <button onClick={() => confirmAnomaly(true)}>Non lo so ancora</button>
             <button class="danger" onClick={rejectAnomaly}>No, è un errore</button>
           </div>
         </div>

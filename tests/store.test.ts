@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
 import { apply, emptyHistory, detectAnomaly, load, save, exportJson, importJson, type History } from '../src/store';
-import { budget } from '../src/rules';
+import { budget, isCertain } from '../src/rules';
 import { pl } from './fixtures';
 
 const players = [pl('d1', 'D'), pl('d2', 'D'), pl('d3', 'D'), pl('a1', 'A')];
@@ -121,5 +121,19 @@ describe('review fixes', () => {
     try { expect(save(emptyHistory().present)).toBe(false); }
     finally { Storage.prototype.setItem = orig; }
     expect(save(emptyHistory().present)).toBe(true);
+  });
+});
+
+describe('"Non lo so ancora"', () => {
+  it('leaves the rival marked uncertain, folded into the assignment', () => {
+    let h = setup();
+    const luca = id(h, 'Luca');
+    h = apply(h, { type: 'setManualBudget', teamId: luca, value: 20 });
+    const before = h;
+    h = apply(h, { type: 'assign', playerId: 'a1', teamId: luca, price: 35 });
+    h = apply(h, { type: 'resolveAnomaly', teamId: luca, playerIds: [], manual: null });
+    const t = h.present.teams.find(x => x.id === luca)!;
+    expect(isCertain(t)).toBe(false);
+    expect(apply(h, { type: 'undo' }).present).toEqual(before.present);
   });
 });

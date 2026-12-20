@@ -71,6 +71,8 @@ export function reduce(s: State, a: Action): State {
       return { ...s, log: [...s.log, { seq, playerId: a.playerId, teamId: a.teamId, price: a.price }] };
     }
     case 'resolveAnomaly': {
+      // Nessuna risposta ("Non lo so ancora"): il budget noto è sbagliato, quindi torna incerto (⚠).
+      if (!a.playerIds.length && a.manual === null) return mapTeam(s, a.teamId, t => ({ ...t, releasesKnown: false, manualBudget: null }));
       let n = a.playerIds.length ? reduce(s, { type: 'markRelease', teamId: a.teamId, playerIds: a.playerIds }) : s;
       if (a.manual !== null) n = reduce(n, { type: 'setManualBudget', teamId: a.teamId, value: a.manual });
       return n;

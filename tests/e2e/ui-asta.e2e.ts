@@ -136,3 +136,18 @@ describe('review fixes (UI)', () => {
     await ctx.close();
   });
 });
+
+describe('prezzo non valido', () => {
+  it('0 o con la virgola: non si può assegnare', async () => {
+    const page = await browser.newPage();
+    await setupAsta(page);
+    const search = page.getByLabel('Giocatore chiamato');
+    await search.fill('lautaro'); await search.press('Enter');
+    for (const bad of ['0', '12.5']) {
+      await page.getByLabel('Prezzo finale').fill(bad);
+      expect(await page.getByRole('button', { name: 'Assegna a Io' }).isDisabled(), bad).toBe(true);
+    }
+    await page.getByLabel('Prezzo finale').fill('12');
+    expect(await page.getByRole('button', { name: 'Assegna a Io' }).isDisabled()).toBe(false);
+  });
+});
